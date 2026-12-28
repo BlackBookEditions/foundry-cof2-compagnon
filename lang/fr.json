@@ -46,7 +46,7 @@
     },
     "dialogs": {
       "recover": {
-        "hint": "Dépenser un dé de récupération (DR) par ressource récupérée :",
+        "hint": "Dépenser un dé de récupération (DR) par ressource récupérée. Sans rien cocher, aucun DR n'est dépensé.",
         "pv": "Points de Vigueur (PV)",
         "pe": "Points d'Ego (PE)",
         "metabolism": "Possède le contrôle du métabolisme",

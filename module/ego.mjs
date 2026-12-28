@@ -197,9 +197,9 @@ export async function onPostActivateAction(actor, { item, indice, state, shiftKe
  * en proposant une fenêtre unique de choix PV / PE (le système co2 saute alors son propre dialogue de soin).
  * Enregistre le travail dans la garde asynchrone fournie par co2 ; la promesse résout sur `true` = pris en main.
  */
-export function onPreUseRecovery(actor, { isFullRest, guard } = {}) {
+export function onPreUseRecovery(actor, { isFullRest, guard, cancel } = {}) {
   if (!isPsionicEnabled() || !isPsionicCharacter(actor)) return
-  guard?.(handlePsiRecovery(actor, isFullRest))
+  guard?.(handlePsiRecovery(actor, isFullRest, cancel))
 }
 
 /**
@@ -208,9 +208,10 @@ export function onPreUseRecovery(actor, { isFullRest, guard } = {}) {
  * les PE regagnent 1d4° (valeur max du dé sur un repos complet).
  * @param {Actor} actor
  * @param {boolean} isFullRest
+ * @param {Function} [cancel] Fournie par co2 (à partir de la 2.5.4) : abandonne la récupération rapide, sans recharger les capacités.
  * @returns {Promise<boolean>} Toujours `true` : la récupération d'un psi est intégralement gérée ici.
  */
-export async function handlePsiRecovery(actor, isFullRest) {
+export async function handlePsiRecovery(actor, isFullRest, cancel) {
   const rp = actor.system?.resources?.recovery
   if (!rp || rp.value <= 0) {
     ui.notifications.warn(game.i18n.localize("CO.notif.warningNoMoreRecoveryPoints"))
@@ -308,7 +309,13 @@ export async function handlePsiRecovery(actor, isFullRest) {
     rejectClose: false,
     modal: true,
   })
-  if (!choice || (!choice.pv && !choice.pe)) return true
+  // Bouton Annuler ou fenêtre fermée : la récupération n'a pas lieu
+  if (!choice) {
+    cancel?.()
+    return true
+  }
+  // Aucune case cochée : récupération sans dépense de DR
+  if (!choice.pv && !choice.pe) return true
 
   // Soin des PV : réutilise la formule du système (dé de récupération + demi-niveau + modificateurs).
   if (choice.pv && typeof actor.rollHeal === "function") {
